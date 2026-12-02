@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2b1d16">
+<title>Inventario Wholefit PCV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#faf8f5,#161210);--card:light-dark(#fff,#211b18);--ink:light-dark(#1f1714,#f3ece6);--mut:light-dark(#6d625c,#ab9f97);
+--line:light-dark(#e8e1db,#3a302b);--hd:#2b1d16;--hdink:#fbf3ea;--acc:#ffb020;--in:light-dark(#0b7d74,#4fd1c5);--out:light-dark(#d1452f,#ff8a73);--warn:light-dark(#b26a00,#ffc15e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.1}
+header{background:var(--hd);color:var(--hdink);padding:22px max(4vw,16px) 0}
+.wrap{max-width:1180px;margin:0 auto}
+header h1{font-size:clamp(26px,4vw,38px);font-weight:800;text-wrap:balance}
+header p{margin:4px 0 16px;color:#d9c7b8;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#ffffff22;border-radius:12px;overflow:hidden;margin-bottom:18px}
+.kpi{background:var(--hd);padding:12px 14px}.kpi b{display:block;font:800 clamp(22px,3vw,30px)/1 Archivo,sans-serif}.kpi span{font-size:13px;color:#d9c7b8}
+.kpi.al b{color:var(--acc)}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;background:none;border:0;color:#d9c7b8;font:600 15px Inter,sans-serif;padding:12px 16px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:20px max(4vw,16px) 60px}
+.panel{display:none}.panel.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;font:500 14px Inter;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{border:0;border-radius:10px;padding:11px 18px;font:700 15px Archivo,sans-serif;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.in{background:var(--in);color:#fff}.btn.out{background:var(--out);color:#fff}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.5vw,24px);margin-bottom:16px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font:600 13px Inter;color:var(--mut);padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.code{font-size:13px;color:var(--mut);white-space:nowrap}
+.st{font-weight:700}.st.z{color:var(--out)}.st.lo{color:var(--warn)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.tin{color:var(--in)}.tout{color:var(--out)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut)}label>*{margin-top:4px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) 96px 44px;gap:8px;align-items:end;margin-top:10px}
+.line.s{grid-template-columns:minmax(0,1fr) 84px 84px 44px}
+.x{background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;color:var(--mut);cursor:pointer;font-size:18px}
+.hint{font-size:13px;color:var(--mut);margin-top:3px;min-height:1em}.hint.bad{color:var(--out)}
+.msg{padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:14px;display:none}.msg.on{display:block}
+.msg.ok{background:color-mix(in srgb,var(--in) 14%,transparent)}.msg.err{background:color-mix(in srgb,var(--out) 14%,transparent)}
+.mv{border-bottom:1px solid var(--line);padding:12px 0}.mv summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;list-style:none}
+.mv summary::-webkit-details-marker{display:none}.mv .meta{font-size:13px;color:var(--mut)}
+.empty{color:var(--mut);padding:24px 0;text-align:center}
+dialog{border:0;border-radius:14px;padding:22px;background:var(--card);color:var(--ink);max-width:420px}dialog::backdrop{background:#0008}
+.small{font-size:13px;color:var(--mut)}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:14px}.hide-s{display:none}
+.line.s{grid-template-columns:minmax(0,1fr) 70px 70px 44px}.line{grid-template-columns:minmax(0,1fr) 80px 44px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Inventario Wholefit · Parque Cerro Verde</h1>
+<p id="status">Conectando con el inventario compartido…</p>
+<div class="kpis">
+<div class="kpi"><b id="kProd">–</b><span>productos con stock</span></div>
+<div class="kpi al"><b id="kLow">–</b><span>agotados o bajo mínimo</span></div>
+<div class="kpi"><b id="kIn">–</b><span>unidades entradas hoy</span></div>
+<div class="kpi"><b id="kOut">–</b><span>unidades salidas hoy</span></div>
+</div>
+<nav role="tablist">
+<button role="tab" data-t="inv" aria-selected="true">Inventario</button>
+<button role="tab" data-t="ent" aria-selected="false">+ Entrada</button>
+<button role="tab" data-t="sal" aria-selected="false">− Salida</button>
+<button role="tab" data-t="his" aria-selected="false">Historial</button>
+<button role="tab" data-t="pro" aria-selected="false">Productos</button>
+</nav>
+</div></header>
+<main><div class="wrap">
+<div id="msg" class="msg"></div>
+
+<section class="panel on" id="p-inv">
+<div class="bar"><input id="q" type="search" placeholder="Buscar por código o nombre" style="flex:1 1 240px">
+<button class="btn ghost" id="dlStock">Descargar CSV</button></div>
+<div class="bar" id="cats"></div>
+<div class="bar"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="onlyMov" style="width:auto;min-height:auto"> Solo con movimientos</label></div>
+<div class="card scroll"><table><thead><tr><th>Código</th><th>Artículo</th><th class="n">Entradas</th><th class="n hide-s">Ventas</th><th class="n hide-s">Uso</th><th class="n">Stock</th></tr></thead><tbody id="tInv"><tr><td colspan="6" class="empty">Cargando…</td></tr></tbody></table></div>
+</section>
+
+<section class="panel" id="p-ent">
+<form class="card" id="fEnt">
+<h2 style="font-size:24px;margin-bottom:4px">Cargar entrada</h2><p class="small" style="margin:0 0 14px">Mercancía recibida con factura o nota de entrega.</p>
+<div class="grid">
+<label>Fecha<input type="date" name="fecha" required></label>
+<label>Documento<select name="docTipo"><option>Factura</option><option>Nota de entrega</option><option>Ajuste de inventario</option></select></label>
+<label>Número<input name="docNum" placeholder="Ej. 000123"></label>
+<label>Proveedor<input name="proveedor" list="provs" placeholder="Ej. Distribuidora"></label>
+</div>
+<h3 style="font-size:17px;margin-top:18px">Productos</h3>
+<div class="lines"></div>
+<button type="button" class="btn ghost add" style="margin-top:10px">+ Agregar producto</button>
+<label style="margin-top:14px">Nota<input name="nota" placeholder="Opcional"></label>
+<div style="margin-top:16px"><button class="btn in" type="submit">Guardar entrada</button></div>
+</form>
+</section>
+
+<section class="panel" id="p-sal">
+<form class="card" id="fSal">
+<h2 style="font-size:24px;margin-bottom:4px">Cargar salida</h2><p class="small" style="margin:0 0 14px">Ventas reales del día o descargas por uso en el protein bar.</p>
+<div class="grid">
+<label>Fecha<input type="date" name="fecha" required></label>
+<label>Origen<select name="docTipo"><option>Cierre de ventas</option><option>Uso interno</option><option>Merma o vencido</option><option>Ajuste de inventario</option></select></label>
+<label>Referencia<input name="docNum" placeholder="Ej. cierre de caja #45"></label>
+</div>
+<h3 style="font-size:17px;margin-top:18px">Productos <span class="small" style="font-weight:400">· cantidades vendidas y usadas</span></h3>
+<div class="lines"></div>
+<button type="button" class="btn ghost add" style="margin-top:10px">+ Agregar producto</button>
+<label style="margin-top:14px">Nota<input name="nota" placeholder="Opcional"></label>
+<div style="margin-top:16px"><button class="btn out" type="submit">Guardar salida</button></div>
+</form>
+</section>
+
+<section class="panel" id="p-his">
+<div class="bar"><button class="chip" data-h="" aria-pressed="true">Todo</button><button class="chip" data-h="E" aria-pressed="false">Entradas</button><button class="chip" data-h="S" aria-pressed="false">Salidas</button>
+<button class="btn ghost" id="dlMov" style="margin-left:auto">Descargar CSV</button></div>
+<div class="card" id="hList"><p class="empty">Cargando…</p></div>
+</section>
+
+<section class="panel" id="p-pro">
+<form class="card" id="fPro">
+<h2 style="font-size:24px;margin-bottom:12px">Agregar o editar producto</h2>
+<div class="grid">
+<label>Categoría<select name="cat"><option value="SUP">Suplementos y venta (SUP)</option><option value="ING">Ingredientes (ING)</option><option value="CON">Consumibles y empaques (CON)</option><option value="EQP">Equipos (EQP)</option></select></label>
+<label>Código<input name="codigo" required placeholder="Se sugiere solo"></label>
+<label>Nombre<input name="nombre" required></label>
+<label>Stock mínimo<input name="min" type="number" min="0" step="any" value="0"></label>
+</div>
+<p class="small">Si el código ya existe, se actualiza el nombre y el mínimo. El mínimo marca la alerta de reposición.</p>
+<button class="btn" type="submit">Guardar producto</button>
+</form>
+<div class="card scroll"><table><thead><tr><th>Código</th><th>Artículo</th><th class="n">Mínimo</th><th></th></tr></thead><tbody id="tPro"></tbody></table></div>
+</section>
+</div></main>
+
+<datalist id="prods"></datalist><datalist id="provs"></datalist>
+<dialog id="dlg"><p id="dlgT" style="margin-top:0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" id="dlgNo">Cancelar</button><button class="btn out" id="dlgYes">Confirmar</button></div></dialog>
+
+<script>
+{
+// ── Supabase ──────────────────────────────────────────────────────────────
+const SUPABASE_URL = 'https://zvjossgrrrivhqgwmfzb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_jjggGeCKQdb3YURZIXSnHg_0Ck8z2Lt';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+const CATS={SUP:'Suplementos y venta',ING:'Ingredientes',CON:'Consumibles',EQP:'Equipos'};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=Number(v);return isFinite(n)?n:0};
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('es-VE');
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const fdate=s=>s?s.split('-').reverse().join('/'):'';
+
+let P={}, M=[], cat='', hf='';
+
+function msgShow(t,ok){const m=$('#msg');m.textContent=t;m.className='msg on '+(ok?'ok':'err');clearTimeout(msgShow._t);msgShow._t=setTimeout(()=>m.className='msg',6000)}
+function confirmBox(t){return new Promise(r=>{const d=$('#dlg');$('#dlgT').textContent=t;d.showModal();$('#dlgYes').onclick=()=>{d.close();r(true)};$('#dlgNo').onclick=()=>{d.close();r(false)}})}
+
+// ── Stock calc ────────────────────────────────────────────────────────────
+function stock(){
+  const s={};
+  for(const p of Object.values(P)) s[p.id]={e:0,v:0,u:0};
+  for(const m of M) for(const it of m.items||[]){
+    const k=s[it.c]||(s[it.c]={e:0,v:0,u:0});
+    if(m.tipo==='E') k.e+=num(it.q);
+    else{k.v+=num(it.v);k.u+=num(it.u)}
+  }
+  for(const k in s) s[k].t=s[k].e-s[k].v-s[k].u;
+  return s;
+}
+
+// ── Render ────────────────────────────────────────────────────────────────
+function render(){
+  const S=stock(), list=Object.values(P).sort((a,b)=>a.id.localeCompare(b.id));
+  const td=today(); let ti=0,to=0;
+  for(const m of M) if(m.fecha===td) for(const it of m.items||[]){
+    if(m.tipo==='E') ti+=num(it.q); else to+=num(it.v)+num(it.u);
+  }
+  const low=list.filter(p=>p.cat!=='EQP'&&((S[p.id].t<=0&&S[p.id].e>0)||(p.min>0&&S[p.id].t<p.min)));
+  $('#kProd').textContent=list.filter(p=>S[p.id].t>0).length;
+  $('#kLow').textContent=low.length;
+  $('#kIn').textContent=fmt(ti);
+  $('#kOut').textContent=fmt(to);
+  $('#cats').innerHTML=[['','Todos'],...Object.entries(CATS),['LOW','Por reponer']]
+    .map(([k,v])=>`<button class="chip" data-c="${k}" aria-pressed="${cat===k}">${v}</button>`).join('');
+  const q=$('#q').value.trim().toLowerCase(), om=$('#onlyMov').checked;
+  const rows=list.filter(p=>(cat===''||cat===p.cat||(cat==='LOW'&&low.includes(p)))
+    &&(!q||(p.id+' '+p.nombre).toLowerCase().includes(q))
+    &&(!om||S[p.id].e||S[p.id].v||S[p.id].u));
+  $('#tInv').innerHTML=rows.length?rows.map(p=>{
+    const s=S[p.id],c=s.t<=0?'z':(p.min>0&&s.t<p.min?'lo':'');
+    return `<tr><td class="code">${esc(p.id)}</td><td>${esc(p.nombre)}</td><td class="n">${fmt(s.e)}</td><td class="n hide-s">${fmt(s.v)}</td><td class="n hide-s">${fmt(s.u)}</td><td class="n st ${c}">${fmt(s.t)}</td></tr>`;
+  }).join(''):'<tr><td colspan="6" class="empty">Sin productos para este filtro.</td></tr>';
+  $('#prods').innerHTML=list.map(p=>`<option value="${esc(p.id+' · '+p.nombre)}"></option>`).join('');
+  $('#provs').innerHTML=[...new Set(M.map(m=>m.proveedor).filter(Boolean))].map(v=>`<option value="${esc(v)}"></option>`).join('');
+  $('#tPro').innerHTML=list.map(p=>`<tr><td class="code">${esc(p.id)}</td><td>${esc(p.nombre)}</td><td class="n">${fmt(num(p.min))}</td><td class="n"><button class="chip" data-edit="${esc(p.id)}">Editar</button></td></tr>`).join('');
+  renderHist();
+}
+
+function renderHist(){
+  const L=M.filter(m=>!hf||m.tipo===hf).sort((a,b)=>(b.fecha+b.ts).localeCompare(a.fecha+a.ts));
+  $('#hList').innerHTML=L.length?L.map(m=>{
+    const n=(m.items||[]).reduce((a,it)=>a+(m.tipo==='E'?num(it.q):num(it.v)+num(it.u)),0);
+    const lines=(m.items||[]).map(it=>`<tr><td class="code">${esc(it.c)}</td><td>${esc(P[it.c]?.nombre||'Producto no registrado')}</td>${m.tipo==='E'?`<td class="n">${fmt(num(it.q))}</td>`:`<td class="n">${fmt(num(it.v))} venta</td><td class="n">${fmt(num(it.u))} uso</td>`}</tr>`).join('');
+    return `<details class="mv"><summary><span class="tag ${m.tipo==='E'?'tin':'tout'}">${m.tipo==='E'?'Entrada':'Salida'}</span><b>${esc(fdate(m.fecha))}</b><span>${esc(m.docTipo||'')} ${esc(m.docNum||'')}</span>${m.proveedor?`<span class="meta">${esc(m.proveedor)}</span>`:''}<span class="meta" style="margin-left:auto">${(m.items||[]).length} productos · ${fmt(n)} uds</span></summary>
+    <div class="scroll" style="margin-top:8px"><table>${lines}</table></div>${m.nota?`<p class="small">${esc(m.nota)}</p>`:''}<p class="small">Registrado ${m.ts?esc(new Date(m.ts).toLocaleString('es-VE')):''}</p>
+    <button class="chip" data-del="${esc(m.id)}">Eliminar este registro</button></details>`;
+  }).join(''):'<p class="empty">Todavía no hay movimientos registrados.</p>';
+}
+
+// ── Código lookup ─────────────────────────────────────────────────────────
+function code(v){
+  v=(v||'').trim(); if(!v) return null;
+  const c=v.split(' · ')[0].trim().toUpperCase();
+  if(P[c]) return c;
+  const m=Object.values(P).filter(p=>p.nombre.toLowerCase()===v.toLowerCase());
+  return m.length===1?m[0].id:null;
+}
+
+// ── Línea de producto en formulario ──────────────────────────────────────
+function addLine(form,isS){
+  const w=document.createElement('div'); w.className='line'+(isS?' s':'');
+  w.innerHTML=`<label>Producto<input class="pr" list="prods" placeholder="Código o nombre" required></label>`
+    +(isS?`<label>Venta<input class="qv" type="number" min="0" step="any" inputmode="decimal" value="0"></label><label>Uso<input class="qu" type="number" min="0" step="any" inputmode="decimal" value="0"></label>`
+         :`<label>Cantidad<input class="qq" type="number" min="0" step="any" inputmode="decimal" required></label>`)
+    +`<button type="button" class="x" aria-label="Quitar">×</button><div class="hint" style="grid-column:1/-1"></div>`;
+  form.querySelector('.lines').append(w);
+  w.querySelector('.x').onclick=()=>{if(form.querySelectorAll('.line').length>1)w.remove()};
+  const upd=()=>{
+    const c=code(w.querySelector('.pr').value), h=w.querySelector('.hint');
+    if(!c){h.textContent=w.querySelector('.pr').value?'Producto no encontrado. Regístralo en Productos.':'';h.className='hint bad';return}
+    const s=stock()[c]?.t??0; let t='Stock actual: '+fmt(s); h.className='hint';
+    if(isS){const out=num(w.querySelector('.qv').value)+num(w.querySelector('.qu').value);
+      if(out>s){t+=` · la salida deja el stock en ${fmt(s-out)}`;h.className='hint bad'}}
+    h.textContent=t;
+  };
+  w.addEventListener('input',upd); w.querySelector('.pr').focus();
+}
+
+// ── Formularios ───────────────────────────────────────────────────────────
+function setupForm(id,isS){
+  const f=$(id); f.fecha.value=today(); addLine(f,isS);
+  f.querySelector('.add').onclick=()=>addLine(f,isS);
+  f.onsubmit=async e=>{
+    e.preventDefault();
+    const items=[];
+    for(const w of f.querySelectorAll('.line')){
+      const c=code(w.querySelector('.pr').value);
+      if(!c) return msgShow('Revisa los productos: hay uno que no existe en el catálogo.');
+      if(isS){
+        const v=num(w.querySelector('.qv').value), u=num(w.querySelector('.qu').value);
+        if(v<0||u<0||v+u===0) return msgShow('Cada producto necesita una cantidad de venta o de uso mayor que cero.');
+        items.push({c,v,u});
+      } else {
+        const q=num(w.querySelector('.qq').value);
+        if(q<=0) return msgShow('Cada producto necesita una cantidad mayor que cero.');
+        items.push({c,q});
+      }
+    }
+    const b=f.querySelector('[type=submit]'); b.disabled=true;
+    const {data:{user}}=await sb.auth.getUser();
+    const {error}=await sb.from('movs').insert({
+      tipo:isS?'S':'E', fecha:f.fecha.value, doc_tipo:f.docTipo.value,
+      doc_num:f.docNum.value.trim(), proveedor:f.proveedor?f.proveedor.value.trim():'',
+      nota:f.nota.value.trim(), items, uid:user?.id||null
+    });
+    if(error) msgShow('No se pudo guardar. '+error.message);
+    else{
+      msgShow(`${isS?'Salida':'Entrada'} guardada: ${items.length} producto(s).`,true);
+      f.querySelector('.lines').innerHTML=''; addLine(f,isS);
+      f.docNum.value=''; f.nota.value=''; if(f.proveedor) f.proveedor.value='';
+    }
+    b.disabled=false;
+  };
+}
+
+// ── CSV download ──────────────────────────────────────────────────────────
+function csvStr(rows){return '﻿'+rows.map(r=>r.map(v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\n')}
+function dlCSV(name,data){const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(data);a.download=name;a.click()}
+
+// ── Eventos UI ────────────────────────────────────────────────────────────
+$$('nav button').forEach(b=>b.onclick=()=>{
+  $$('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  $$('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.t));
+});
+$('#cats').onclick=e=>{const c=e.target.closest('[data-c]');if(c){cat=c.dataset.c;render()}};
+$('#q').oninput=render; $('#onlyMov').onchange=render;
+$('#p-his').onclick=async e=>{
+  const h=e.target.closest('[data-h]');
+  if(h){hf=h.dataset.h;$$('[data-h]').forEach(x=>x.setAttribute('aria-pressed',x===h));renderHist();return}
+  const d=e.target.closest('[data-del]');
+  if(d&&await confirmBox('¿Eliminar este registro? El stock se recalculará sin él.')){
+    const {error}=await sb.from('movs').delete().eq('id',d.dataset.del);
+    if(error) msgShow('No se pudo eliminar: '+error.message);
+    else msgShow('Registro eliminado.',true);
+  }
+};
+$('#tPro').onclick=e=>{
+  const b=e.target.closest('[data-edit]'); if(!b) return;
+  const p=P[b.dataset.edit], f=$('#fPro');
+  f.cat.value=p.cat; f.codigo.value=p.id; f.nombre.value=p.nombre; f.min.value=num(p.min);
+  f.scrollIntoView({behavior:'smooth'});
+};
+$('#fPro').cat.onchange=e=>{
+  const c=e.target.value, f=$('#fPro');
+  if(f.codigo.value&&!f.codigo.value.startsWith(c)&&P[f.codigo.value]) return;
+  const n=Math.max(0,...Object.keys(P).filter(k=>k.startsWith(c+'-')).map(k=>parseInt(k.slice(4))||0))+1;
+  f.codigo.value=c+'-'+String(n).padStart(3,'0');
+};
+$('#fPro').onsubmit=async e=>{
+  e.preventDefault(); const f=e.target;
+  const c=f.codigo.value.trim().toUpperCase().replace(/\s+/g,'');
+  if(!/^[A-Z0-9_-]+$/.test(c)) return msgShow('El código solo puede tener letras, números y guiones.');
+  const {error}=await sb.from('productos').upsert({id:c,nombre:f.nombre.value.trim(),cat:f.cat.value,min:num(f.min.value)});
+  if(error) msgShow('No se pudo guardar: '+error.message);
+  else{msgShow('Producto guardado: '+c,true);f.reset();f.min.value=0;}
+};
+$('#dlStock').onclick=()=>{
+  const S=stock();
+  dlCSV('inventario_PCV_'+today()+'.csv',csvStr([
+    ['Código','Artículo','Categoría','Entradas','Ventas','Uso','Stock','Mínimo'],
+    ...Object.values(P).sort((a,b)=>a.id.localeCompare(b.id))
+      .map(p=>{const s=S[p.id];return[p.id,p.nombre,CATS[p.cat]||p.cat,s.e,s.v,s.u,s.t,num(p.min)]})
+  ]));
+};
+$('#dlMov').onclick=()=>{
+  const r=[['Fecha','Tipo','Documento','Número','Proveedor','Código','Artículo','Entrada','Venta','Uso','Nota']];
+  for(const m of [...M].sort((a,b)=>a.fecha.localeCompare(b.fecha)))
+    for(const it of m.items||[])
+      r.push([fdate(m.fecha),m.tipo==='E'?'Entrada':'Salida',m.doc_tipo,m.doc_num,m.proveedor,it.c,P[it.c]?.nombre||'',m.tipo==='E'?num(it.q):'',m.tipo==='S'?num(it.v):'',m.tipo==='S'?num(it.u):'',m.nota]);
+  dlCSV('movimientos_PCV_'+today()+'.csv',csvStr(r));
+};
+
+setupForm('#fEnt',false); setupForm('#fSal',true);
+
+// ── Init + Realtime ───────────────────────────────────────────────────────
+(async()=>{
+  $('#status').textContent='Conectando…';
+
+  const [{data:prods,error:eP},{data:movs,error:eM}]=await Promise.all([
+    sb.from('productos').select('*').order('id'),
+    sb.from('movs').select('*').order('fecha',{ascending:false})
+  ]);
+
+  if(eP||eM){
+    $('#status').textContent='⚠️ No se pudo conectar con la base de datos. Verifica la configuración.';
+    $('#tInv').innerHTML='<tr><td colspan="6" class="empty">Sin conexión.</td></tr>';
+    return;
+  }
+
+  P=Object.fromEntries((prods||[]).map(p=>([p.id,p])));
+  M=(movs||[]).map(m=>({...m, fecha:m.fecha?.slice(0,10)||'', ts:m.ts||m.created_at||''}));
+  $('#status').textContent='Inventario en vivo · Wholefit PCV';
+  render();
+
+  sb.channel('productos').on('postgres_changes',{event:'*',schema:'public',table:'productos'},async()=>{
+    const {data}=await sb.from('productos').select('*').order('id');
+    if(data) P=Object.fromEntries(data.map(p=>([p.id,p])));
+    render();
+  }).subscribe();
+
+  sb.channel('movs').on('postgres_changes',{event:'*',schema:'public',table:'movs'},async()=>{
+    const {data}=await sb.from('movs').select('*').order('fecha',{ascending:false});
+    if(data) M=data.map(m=>({...m, fecha:m.fecha?.slice(0,10)||'', ts:m.ts||m.created_at||''}));
+    render();
+  }).subscribe();
+})();
+}
+</script>
+</body>
+</html>
